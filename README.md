@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://rishitha-muddana.github.io/agenda-order-agent/"><b>Try it live</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-decides">How it decides</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -181,6 +182,8 @@ Everything here is optional. Copy [`.env.example`](.env.example) to `.env.local`
 | `AGENDA_MODEL` | Chooses a different Claude model. |
 | `PUBLIC_SITE_URL` | Your public address, used in link previews. |
 | `NEXT_PUBLIC_REPO_URL` | Adds a GitHub link to the header. |
+
+**The live site** is a static copy on GitHub Pages, [published on every push](.github/workflows/pages.yml). It runs the whole demo in the browser. Two-device mode is left out because it needs a server.
 
 **Deploying to Vercel:** import the repository. The one-screen demo needs no settings. Two-device mode needs `DATABASE_URL`, because serverless requests don’t share memory, and its button stays hidden until you set it.
 
