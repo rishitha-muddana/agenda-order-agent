@@ -7,4 +7,4 @@
 - **Sound.** `film/score.py` synthesises the music and effects. Nothing is sampled or licensed.
 - **Method.** The pacing and review steps follow [Cinetic](https://github.com/Leonxlnx/cinetic). Rendering a web page to video, frame by frame, is the approach used by [HyperFrames](https://github.com/heygen-com/hyperframes). No code from either project is included.
 
-`docs/film.mp4` is a smaller 720p copy for downloading from the README. The site uses the full version.
+`docs/film.mp4` is a 720p copy with a cover frame. GitHub only plays videos attached through its editor, so the README embeds an upload of that file. The site uses the full version.

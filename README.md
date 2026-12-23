@@ -10,7 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="docs/film.mp4?raw=true"><b>Film with sound (58s, 2 MB)</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-decides">How it decides</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -23,9 +22,7 @@
   <img alt="Node 22 or later" src="https://img.shields.io/badge/node-22%2B-33141f">
 </p>
 
-<p align="center">
-  <a href="docs/film.mp4?raw=true"><img src="docs/images/film.gif" width="880" alt="The film: Nora runs a bakery, customers text her requests, and Agenda checks the oven, ingredients and money before replying"></a>
-</p>
+https://github.com/user-attachments/assets/d5dba200-72aa-4988-a4de-d2ccefaea67e
 
 ## The problem
 
