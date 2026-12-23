@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/film.mp4"><b>Watch the film (58s)</b></a> ·
+  <a href="docs/film.mp4?raw=true"><b>Film with sound (58s, 2 MB)</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-decides">How it decides</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/film.mp4"><img src="docs/images/film.gif" width="880" alt="The film: Nora runs a bakery, customers text her requests, and Agenda checks the oven, ingredients and money before replying"></a>
+  <a href="docs/film.mp4?raw=true"><img src="docs/images/film.gif" width="880" alt="The film: Nora runs a bakery, customers text her requests, and Agenda checks the oven, ingredients and money before replying"></a>
 </p>
 
 ## The problem
