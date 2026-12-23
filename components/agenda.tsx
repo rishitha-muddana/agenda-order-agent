@@ -72,7 +72,7 @@ export function Agenda({ film, phone }: { film: { src: string; poster: string } 
     <>
       <div className="top">
         <h1>Should you take this order?</h1>
-        <p>Agenda checks the oven, the shelf and the bank before a small bakery says yes. Then it follows the job until it’s paid.</p>
+        <p>Agenda checks the oven, the shelf and the bank before a small bakery says yes. Then it follows the job until it’s paid.{film && <> <a href="#film">New here? Watch the film.</a></>}</p>
       </div>
       <div className="stage">
         {waitingForPhone ? <Connect room={room} back={restart} /> : <Phone thread={thread} send={(c) => shop.customer(c)} readOnly={!!room || looking != null} note={room ? 'Live from your phone' : undefined} />}
@@ -115,8 +115,8 @@ export function Agenda({ film, phone }: { film: { src: string; poster: string } 
       {film && (
         <section className="film" id="film">
           <div>
-            <h2>The film</h2>
-            <p>One order, one broken oven and one better answer, in 45 seconds.</p>
+            <h2>New here?</h2>
+            <p>Watch one order go from a text message to the final payment, in under a minute.</p>
           </div>
           <video controls preload="none" playsInline poster={film.poster} src={film.src} />
         </section>
