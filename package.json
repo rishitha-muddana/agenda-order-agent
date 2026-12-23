@@ -1,6 +1,8 @@
 {
-  "name": "agenda",
+  "name": "agenda-order-agent",
   "version": "1.0.0",
+  "description": "An agent that decides whether a small business should take an order, explains why, and follows it until it is paid.",
+  "author": "Rishitha Muddana",
   "private": true,
   "license": "MIT",
   "engines": {
