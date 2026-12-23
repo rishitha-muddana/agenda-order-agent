@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="public/film/agenda.mp4"><b>Watch the film (58s)</b></a> ·
+  <a href="docs/film.mp4"><b>Watch the film (58s)</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-decides">How it decides</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <a href="public/film/agenda.mp4"><img src="docs/images/film.gif" width="880" alt="The film: Nora runs a bakery, customers text her requests, and Agenda checks the oven, ingredients and money before replying"></a>
+  <a href="docs/film.mp4"><img src="docs/images/film.gif" width="880" alt="The film: Nora runs a bakery, customers text her requests, and Agenda checks the oven, ingredients and money before replying"></a>
 </p>
 
 ## The problem
@@ -135,16 +135,17 @@ The numbers behind all of this sit in one file, [`lib/shop.ts`](lib/shop.ts). Ch
 ## Architecture
 
 ```mermaid
-flowchart LR
-  M[Customer message] --> R["Read<br/>rules, or a model"]
-  R -->|product, quantity, day| W["Weigh<br/>oven, shelf, bank"]
-  W --> Q[Offer]
-  W -->|over the limit| O[Owner decides]
-  O --> Q
-  Q -->|deposit paid| F["Book, buy, bake,<br/>hand over, collect"]
+flowchart TD
+  M([Customer sends a request]) --> R[Read it: product, quantity, day]
+  R --> W[Weigh oven, ingredients and money]
+  W -->|within the limit| Q[Send an offer]
+  W -->|over the limit| O{{Ask the owner}}
+  O -->|approved| Q
+  Q -->|deposit paid| F[Book, buy, bake, hand over, collect]
   F -->|something breaks| X[Find a fix]
   X -->|within the limit| F
-  X -->|over the limit| O
+  X -->|over the limit| P{{Ask the owner}}
+  P -->|approved| F
 ```
 
 The shop is a list of events. Its current state is always worked out by replaying them, and one pure function, [`next(state)`](lib/loop.ts), returns the single next thing to do. It returns nothing when the agent is waiting on a person or on tomorrow. The browser demo and the server run exactly the same code.
