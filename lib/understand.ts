@@ -7,6 +7,7 @@ const words: Record<string, number> = {
 }
 const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+const below100 = Object.keys(words).filter((w) => words[w] < 100).join('|')
 const num = `(\\d{1,4}|${Object.keys(words).join('|')})`
 
 const calendar = (y: number, m: number, d: number): Day | null => {
@@ -26,8 +27,8 @@ function findDay(text: string, today: Day): { due?: Day; rest: string } {
   if (m) return cut(m, today)
   m = text.match(/\b(tomorrow|tmrw)\b/)
   if (m) return cut(m, addDays(today, 1))
-  m = text.match(new RegExp(`\\b(${months.map((x) => x.slice(0, 3)).join('|')})[a-z]*\\.? (\\d{1,2})(st|nd|rd|th)?\\b`))
-  if (m) return cut(m, upcoming(months.findIndex((x) => x.startsWith(m![1])) + 1, Number(m[2]), today))
+  m = text.match(new RegExp(`\\b(${months.join('|')}|sept|${months.map((x) => x.slice(0, 3)).join('|')})\\.? (\\d{1,2})(st|nd|rd|th)?\\b`))
+  if (m) return cut(m, upcoming(months.findIndex((x) => x.startsWith(m![1].slice(0, 3))) + 1, Number(m[2]), today))
   m = text.match(/\b(\d{1,2})\/(\d{1,2})\b/)
   if (m) return cut(m, upcoming(Number(m[1]), Number(m[2]), today))
   m = text.match(/\b(?:on |for |by )?the (\d{1,2})(st|nd|rd|th)\b/)
@@ -54,6 +55,9 @@ export function understand(input: string, today: Day): Draft {
     .toLowerCase()
     .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b/g, (_, a, b) =>
       String(words[a] + words[b]),
+    )
+    .replace(new RegExp(`\\b(a|${below100}) hundred(?: and)?(?: (\\d{1,2}|${below100}))?\\b`, 'g'), (_, a, b) =>
+      String((words[a] ?? 1) * 100 + (b ? words[b] ?? Number(b) : 0)),
     )
   const { due, rest } = findDay(joined, today)
   // "Her 5th birthday" and "a party of 30" describe the event. Keep them out of the quantity.
