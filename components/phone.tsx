@@ -22,7 +22,8 @@ export function Phone({ thread, send, readOnly, note, solo }: { thread: Thread; 
   useEffect(() => {
     const el = scroller.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [thread.bubbles.length, thread.typing, thread.offer])
+  }, [thread.bubbles.length, thread.typing, thread.offers.length, thread.bills.length])
+  const several = thread.offers.length + thread.bills.length > 1
   const say = (t: string) => {
     if (!t.trim()) return
     send({ type: 'say', text: t.trim() })
@@ -57,17 +58,19 @@ export function Phone({ thread, send, readOnly, note, solo }: { thread: Thread; 
             <i /><i /><i />
           </p>
         )}
-        {thread.offer && !readOnly && (
-          <div className="choices">
-            <button className="main" onClick={() => send({ type: 'pay', order: thread.offer!.order })}>Pay {thread.offer.deposit} deposit</button>
-            {thread.offer.canPushBack && <button onClick={() => send({ type: 'pushback', order: thread.offer!.order })}>It has to be that day</button>}
+        {!readOnly && thread.offers.map((o) => (
+          <div className="choices" key={o.order} role="group" aria-label={o.what}>
+            {several && <p>{o.what}</p>}
+            <button className="main" onClick={() => send({ type: 'pay', order: o.order })}>Pay {o.deposit} deposit</button>
+            {o.canPushBack && <button onClick={() => send({ type: 'pushback', order: o.order })}>It has to be that day</button>}
           </div>
-        )}
-        {thread.bill && !readOnly && (
-          <div className="choices">
-            <button className="main" onClick={() => send({ type: 'settle', order: thread.bill!.order })}>Pay the last {thread.bill.amount}</button>
+        ))}
+        {!readOnly && thread.bills.map((o) => (
+          <div className="choices" key={o.order} role="group" aria-label={o.what}>
+            {several && <p>{o.what}</p>}
+            <button className="main" onClick={() => send({ type: 'settle', order: o.order })}>Pay the last {o.amount}</button>
           </div>
-        )}
+        ))}
       </div>
       {!readOnly && (
         <footer>

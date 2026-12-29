@@ -4,6 +4,7 @@ import { breakable } from '../lib/commands'
 import { asks, next } from '../lib/loop'
 import { itemIds, ovenMinutes } from '../lib/shop'
 import { quoted } from '../lib/state'
+import { threadFor } from '../lib/thread'
 import type { State } from '../lib/types'
 import { Shop } from './helpers'
 
@@ -55,4 +56,12 @@ test('nothing runs out and nobody shares an oven slot, whatever people do', () =
       assert.deepEqual([missing(shop.s), overbooked(shop.s).filter(([d]) => !shop.s.ovenDown.includes(d))], [[], []], `shop ${seed}, step ${i}`)
     }
   }
+})
+
+test('every open offer has its own price and its own button', () => {
+  const shop = new Shop().say('60 cupcakes for Saturday').say('a birthday cake for Tuesday')
+  const { offers } = threadFor(shop.log, 'ana')
+  assert.deepEqual(offers.map(({ what, deposit }) => [what, deposit]), [['60 cupcakes for Sunday', '$105'], ['1 cake for Tuesday', '$36']])
+  shop.customer({ type: 'pay', order: offers[1].order })
+  assert.deepEqual(threadFor(shop.log, 'ana').offers.map((o) => o.what), ['60 cupcakes for Sunday'])
 })

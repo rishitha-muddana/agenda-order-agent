@@ -55,6 +55,7 @@ footer.site { display: flex; flex-wrap: wrap; justify-content: space-between; ga
 .typing i:nth-child(2) { animation-delay: 0.25s; }
 .typing i:nth-child(3) { animation-delay: 0.5s; }
 .choices { display: grid; gap: 8px; margin-top: 6px; }
+.choices p { font-weight: 600; font-size: .95rem; margin-top: 4px; }
 .phone footer { background: #fff4f6; border-radius: 0 0 26px 26px; padding: 8px 10px 10px; display: grid; gap: 8px; }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px; scrollbar-width: none; }
 .chips button { flex: none; font-size: 14px; padding-inline: 14px; border-color: var(--box-deep); }

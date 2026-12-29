@@ -1,10 +1,12 @@
-import { money } from './format'
+import { count, money, when } from './format'
 import { balance, deposit, quoted, replay } from './state'
-import type { AgendaEvent } from './types'
+import type { AgendaEvent, Order } from './types'
 
 export type Bubble = { n: number; from: 'customer' | 'shop'; text: string; receipt?: boolean }
-export type Offer = { order: string; price: string; deposit: string; canPushBack: boolean }
-export type Thread = { bubbles: Bubble[]; offer: Offer | null; bill: { order: string; amount: string } | null; typing: boolean; day: string }
+export type Offer = { order: string; what: string; deposit: string; canPushBack: boolean }
+export type Bill = { order: string; what: string; amount: string }
+/** A customer can have several orders at once, so there can be several offers to answer and bills to pay. */
+export type Thread = { bubbles: Bubble[]; offers: Offer[]; bills: Bill[]; typing: boolean; day: string }
 
 /** The customer's side of the counter. Costs, margins and other orders never leave the owner's view. */
 export function threadFor(events: AgendaEvent[], customer: string): Thread {
@@ -20,14 +22,14 @@ export function threadFor(events: AgendaEvent[], customer: string): Thread {
     else if ('text' in e && typeof e.text === 'string') say('shop', e.text)
   }
   const open = s.orders.filter((o) => mine.has(o.id))
-  const q = open.find((o) => o.status === 'quoted' && !o.pushback)
-  const x = q && quoted(q)
-  const due = open.find((o) => o.status === 'delivered')
+  const what = (o: Order) => `${count(o.request.product, quoted(o)!.qty)} for ${when(quoted(o)!.due, s.day)}`
   return {
     bubbles,
     day: s.day,
-    offer: q && x ? { order: q.id, price: money(x.price), deposit: money(deposit(x)), canPushBack: x.due !== q.request.due } : null,
-    bill: due ? { order: due.id, amount: money(balance(quoted(due)!)) } : null,
+    offers: open
+      .filter((o) => o.status === 'quoted' && !o.pushback)
+      .map((o) => ({ order: o.id, what: what(o), deposit: money(deposit(quoted(o)!)), canPushBack: quoted(o)!.due !== o.request.due })),
+    bills: open.filter((o) => o.status === 'delivered').map((o) => ({ order: o.id, what: what(o), amount: money(balance(quoted(o)!)) })),
     typing: s.unread.some((m) => m.customer === customer) || open.some((o) => o.status === 'new' || o.status === 'decided' || (o.status === 'quoted' && o.pushback)),
   }
 }

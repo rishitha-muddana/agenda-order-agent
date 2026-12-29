@@ -80,3 +80,16 @@ for (const width of [320, 390, 768, 1024, 1440])
     }
     await audit(page)
   })
+
+test('two open offers each show what they are for', async ({ page }) => {
+  await page.goto('/')
+  await expect(deposit(page)).toBeVisible()
+  await page.getByLabel('Your message').fill('a birthday cake for my 7 year old on Tuesday')
+  await page.getByRole('button', { name: 'Send' }).click()
+  const cake = page.getByRole('group', { name: '1 cake for Tuesday' })
+  await expect(cake).toBeVisible()
+  await audit(page)
+  await cake.getByRole('button', { name: 'Pay $36 deposit' }).click()
+  await expect(page.getByText('Deposit of $36 received')).toBeVisible()
+  await expect(deposit(page)).toBeVisible()
+})
