@@ -107,6 +107,40 @@ test('a broken oven always asks, because the kitchen costs more than the limit',
   assert.equal(shop.order.rented, true)
 })
 
+test('a cancelled delivery and a broken oven at the same time both get fixed', () => {
+  for (const first of ['oven', 'supplier'] as const) {
+    const shop = new Shop().say(sixty)
+    const { id } = shop.order
+    shop.customer({ type: 'pay', order: id }).owner({ type: 'limit', amount: 25_00 })
+    shop.owner({ type: 'break', what: first }).owner({ type: 'break', what: first === 'oven' ? 'supplier' : 'oven' })
+    while (asks(shop.s).length) shop.owner({ type: 'approve', kind: 'fix', order: id })
+    while (shop.s.day < quoted(shop.order)!.due) shop.tomorrow()
+    assert.equal(shop.order.status, 'delivered', `${first} first`)
+  }
+})
+
+test('an OK for one offer does not cover a dearer one', () => {
+  const shop = new Shop().say('241 cookies for Saturday')
+  const { id } = shop.order
+  shop.owner({ type: 'approve', kind: 'order', order: id })
+  assert.equal(quoted(shop.order)!.spend, 43_38)
+  shop.customer({ type: 'pushback', order: id })
+  assert.equal(asks(shop.s)[0].title, 'Spend $233.38 on this order?')
+  shop.owner({ type: 'approve', kind: 'order', order: id })
+  assert.equal(quoted(shop.order)!.spend, 233_38)
+})
+
+test('supplies take a day from when they are ordered, however late the customer pays', () => {
+  const shop = new Shop().say(sixty)
+  shop.tomorrow()
+  shop.customer({ type: 'pay', order: shop.order.id })
+  assert.equal(shop.order.purchase!.arrives, '2026-06-13')
+  assert.equal(shop.order.purchase!.state, 'ordered')
+  const late = new Shop().say(sixty)
+  late.tomorrow().tomorrow()
+  assert.equal(late.order.status, 'closed', 'nothing would arrive in time to bake')
+})
+
 test('a late café payment is caught before cash runs out', () => {
   const shop = new Shop().owner({ type: 'break', what: 'cafe' })
   assert.ok(lowest(forecast(shop.s)).balance < 0)
@@ -162,7 +196,7 @@ test('replaying history gives the same shop, from any point', () => {
   assert.deepEqual(replay([]), initial())
 })
 
-test('random days never overbook the oven or lose track of stock', () => {
+test('random days never overbook the oven, lose track of stock or forget a paid order', () => {
   let seed = 7
   const pick = <T,>(xs: T[]) => xs[(seed = (seed * 48271) % 2147483647) % xs.length]
   const texts = [sixty, 'a cake for Tuesday', '48 cookies for Friday', '100 cookies tomorrow', '24 cupcakes for Monday', 'two cakes for Sunday', 'hello']
@@ -191,5 +225,13 @@ test('random days never overbook the oven or lose track of stock', () => {
       for (const [i, n] of Object.entries(shop.s.reserved)) assert.ok(n >= 0, `${i} reserved ${n}`)
     }
     assert.deepEqual(replay(shop.log), shop.s)
+
+    // Answer every question and let two weeks pass. Nobody who paid may be forgotten.
+    for (let day = 0; day < 14; day++) {
+      for (let ask = asks(shop.s)[0]; ask; ask = asks(shop.s)[0])
+        shop.owner(ask.yes ? { type: 'approve', kind: ask.kind, order: ask.order } : { type: 'decline', order: ask.order! })
+      shop.tomorrow()
+    }
+    for (const o of shop.s.orders) if (o.deposit) assert.ok(['delivered', 'done'].includes(o.status), `${o.id} is still ${o.status} in run ${run}`)
   }
 })

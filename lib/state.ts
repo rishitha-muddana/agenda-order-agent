@@ -115,7 +115,8 @@ export function apply(prev: State, e: AgendaEvent): State {
       break
     }
     case 'quote.pushback':
-      need().pushback = true
+      // An OK covers one offer. The next one can cost far more.
+      Object.assign(need(), { pushback: true, approved: false })
       break
     case 'quote.closed': {
       const o = need()

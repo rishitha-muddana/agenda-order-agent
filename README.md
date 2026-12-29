@@ -196,7 +196,7 @@ npx playwright install chromium
 npm run build && npm run test:e2e
 ```
 
-There are 48 tests. One of them runs 1,600 random actions, including cancelled deliveries and broken ovens, and checks after each that no oven is overbooked and no ingredient goes below zero. The browser tests also run automated accessibility checks. [The full record](docs/VERIFICATION.md) lists what has not been tested.
+There are 55 tests. One of them runs 1,600 random actions, including cancelled deliveries and broken ovens. After each one it checks that no oven is overbooked and no ingredient goes below zero, and at the end, that every order with a deposit was made. The browser tests also run automated accessibility checks. [The full record](docs/VERIFICATION.md) lists what has not been tested.
 
 ## What’s real and what isn’t
 

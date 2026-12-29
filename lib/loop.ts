@@ -1,5 +1,5 @@
 import { counter, decide, needsOk, purchaseFor } from './decide'
-import { count, money, weekday, when } from './format'
+import { addDays, count, money, weekday, when } from './format'
 import { kitchen, products, rules, shop, suppliers } from './shop'
 import { balance, deposit, forecast, freeStock, lowest, quoted } from './state'
 import type { Draft, EventBody, Option, Order, Request, State } from './types'
@@ -74,7 +74,8 @@ function advance(s: State, o: Order): EventBody | null {
     return { type: 'quote.sent', order, option: o.pick, text: quoteText(s, o, x) }
   }
   if (o.status === 'quoted' && q) {
-    if (s.day > q.bakeDay) return { type: 'quote.closed', order, text: 'I’ve had to release that slot. Send me a new day any time.' }
+    // Supplies are ordered once the deposit is paid, and they need time to get here.
+    if (s.day > addDays(q.bakeDay, q.buy ? -suppliers[q.buy.supplier].days : 0)) return { type: 'quote.closed', order, text: 'I’ve had to release that slot. Send me a new day any time.' }
     if (o.pushback) {
       const i = counter(o)
       if (i == null) return { type: 'quote.closed', order, text: `I can’t make ${when(o.request.due, s.day)} work, so I won’t promise it. Sorry about that.` }
@@ -99,9 +100,10 @@ function advance(s: State, o: Order): EventBody | null {
       if (o.fix.needsOk && o.fix.state === 'open') return null
       return { type: 'kitchen.rented', order, cost: o.fix.extra }
     }
-    if (q.buy && !o.purchase) return { type: 'purchase.placed', order, purchase: q.buy }
+    if (q.buy && !o.purchase) return { type: 'purchase.placed', order, purchase: { ...q.buy, arrives: addDays(s.day, suppliers[q.buy.supplier].days) } }
     if (o.purchase?.state === 'cancelled') {
-      if (!o.fix) {
+      // A rented kitchen fixes the oven, not the delivery, so both can need fixing.
+      if (o.fix?.kind !== 'supplier') {
         const swap = purchaseFor(q.needs, freeStockWithout(s, o, q), 'grocer', s.day, `${o.purchase.id}-again`)
         if (!swap) return { type: 'purchase.placed', order, purchase: { ...o.purchase, id: `${o.purchase.id}-none`, items: {}, cost: 0, arrives: s.day } }
         const extra = swap.cost - o.purchase.cost
