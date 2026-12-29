@@ -8,6 +8,8 @@ export type OptionKey = 'asked' | 'kitchen' | 'priced' | 'later' | 'smaller'
 
 export type Request = { product: ProductId; qty: number; due: Day }
 export type Draft = Partial<Request>
+/** What one message says. `also` is a second product that was in the same message. */
+export type Reading = Draft & { also?: ProductId }
 
 export type Purchase = {
   id: string

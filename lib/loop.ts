@@ -2,21 +2,31 @@ import { counter, decide, holds, needsOk, purchaseFor } from './decide'
 import { addDays, count, money, weekday, when } from './format'
 import { kitchen, products, rules, shop, suppliers } from './shop'
 import { balance, deposit, forecast, freeStock, lowest, quoted } from './state'
-import type { Draft, EventBody, Option, Order, Request, State } from './types'
+import type { Draft, EventBody, Option, Order, Reading, Request, State } from './types'
 
 type Unread = State['unread'][number]
 
+/** Nobody may promise these but the owner. */
+const special = /\ballerg|\b(gluten|vegan|celiac|coeliac|kosher|halal)\b|\b(nut|peanut|dairy|lactose|egg|sugar)s?[- ]free\b/i
+const no = /^\W*(no|nope|nah|never ?mind|cancel|forget (it|that)|stop)\b/i
+
 /** Turns one unread message into an order, a question, or a handover to the owner. */
-export function receive(s: State, m: Unread, found: Draft, by: 'rules' | 'model', orderId: string): EventBody {
+export function receive(s: State, m: Unread, { also, ...found }: Reading, by: 'rules' | 'model', orderId: string): EventBody {
   const base = { customer: m.customer, message: m.message }
   const known = s.drafts[m.customer]
   const draft: Draft = { ...known, ...found }
+  // 30 of the first thing doesn't mean 30 of the next one
+  if (known?.product && found.product && found.product !== known.product && !found.qty) delete draft.qty
   const ask = (text: string, keep: Draft): EventBody => ({ type: 'question.asked', ...base, draft: keep, text })
+  if (special.test(m.text)) return { type: 'handed.over', ...base, text: `${shop.owner} checks allergies and special recipes herself, so I’ve passed this to her. She’ll reply soon.` }
+  if (known && no.test(m.text) && !found.product && !found.qty && !found.due) return ask('No problem. What would you like instead?', {})
   if (!draft.product) {
     if (known || draft.qty || draft.due) return ask('Happy to help. Is that cupcakes, cookies or a cake?', draft)
     return { type: 'handed.over', ...base, text: `I’ve passed this to ${shop.owner}. She’ll reply herself.` }
   }
   const { many, batch, one } = products[draft.product]
+  if (also)
+    return ask(`I take one thing at a time, so nothing gets mixed up. Shall we start with ${draft.qty ? count(draft.product, draft.qty) : `the ${many}`}?`, draft)
   if (!draft.qty) return ask(`How many ${many} would you like?`, draft)
   if (draft.qty > 2000)
     return { type: 'handed.over', ...base, text: `That’s a big one. I’ve passed it to ${shop.owner} so she can call you.` }
