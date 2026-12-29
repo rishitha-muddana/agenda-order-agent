@@ -1,6 +1,6 @@
 import { addDays, amount, count, daysBetween, list, money, percent, weekday, when } from './format'
 import { itemIds, items, kitchen, products, rules, suppliers } from './shop'
-import { balance, deposit, forecast, freeStock, lowest, ovenLeft } from './state'
+import { balance, deposit, forecast, freeStock, lowest, ovenLeft, without } from './state'
 import type { Check, Day, Option, OptionKey, Order, Purchase, Request, State, Stock, SupplierId } from './types'
 
 const batches = (r: Request) => Math.ceil(r.qty / products[r.product].batch)
@@ -16,13 +16,31 @@ export function purchaseFor(needs: Stock, free: Stock, supplier: SupplierId, tod
   const buy: Partial<Stock> = {}
   let cost = 0
   for (const i of itemIds) {
-    const short = needs[i] - Math.max(0, free[i])
+    const short = needs[i] - free[i]
     if (short <= 0) continue
     const packs = Math.ceil(short / items[i].pack)
     buy[i] = packs * items[i].pack
     cost += Math.round(packs * items[i].price * markup)
   }
   return cost ? { id, supplier, items: buy, cost: cost + delivery, arrives: addDays(today, days) } : null
+}
+
+/** What a new order can use. Something missing for another order is not this one's to buy. */
+function onShelf(s: State, by: Day): Stock {
+  const free = freeStock(s, by)
+  for (const i of itemIds) free[i] = Math.max(0, free[i])
+  return free
+}
+
+/** Whether an option can still be done. Another order can take the oven or the flour while this one waits for an answer. */
+export function holds(s: State, o: Option): boolean {
+  const free = onShelf(s, o.bakeDay)
+  return (
+    o.bakeDay >= s.day &&
+    (o.kitchen > 0 || ovenLeft(s, o.bakeDay) >= o.oven) &&
+    itemIds.every((i) => o.needs[i] <= free[i] + (o.buy?.items[i] ?? 0)) &&
+    (!o.buy || addDays(s.day, suppliers[o.buy.supplier].days) <= o.bakeDay)
+  )
 }
 
 /** Latest day we could bake this and still have it fresh, using our own oven. */
@@ -39,7 +57,7 @@ function build(s: State, asked: Request, r: Request, key: OptionKey, bake: Day, 
   const n = batches(r)
   const oven = n * p.oven
   const needs = needsFor(r)
-  const buy = purchaseFor(needs, freeStock(s, bake), bake > s.day ? 'mill' : 'grocer', s.day, `${id}-supplies`)
+  const buy = purchaseFor(needs, onShelf(s, bake), bake > s.day ? 'mill' : 'grocer', s.day, `${id}-supplies`)
   const fee = useKitchen ? Math.ceil(oven / kitchen.minutes) * kitchen.fee : 0
   const extras = fee + (buy ? suppliers[buy.supplier].delivery : 0)
   const markup = buy ? suppliers[buy.supplier].markup : 1
@@ -124,7 +142,7 @@ function explain(s: State, asked: Request, options: Option[], pick: number | nul
   const eve = addDays(asked.due, -1)
   const first = options[0]
   const chosen = pick == null ? first : options[pick]
-  const free = freeStock(s, chosen?.bakeDay ?? s.day)
+  const free = onShelf(s, chosen?.bakeDay ?? s.day)
   const needs = needsFor(chosen ? { ...asked, qty: chosen.qty } : asked)
   const short = itemIds.filter((i) => free[i] < needs[i])
   const before = lowest(forecast(s))
@@ -145,7 +163,7 @@ function explain(s: State, asked: Request, options: Option[], pick: number | nul
       ok: !short.length,
       title: short.length ? 'Ingredients are short' : 'Ingredients are in',
       detail: chosen?.buy
-        ? `Short on ${list(short.map((i) => amount(i, needs[i] - Math.max(0, free[i]))))}. ${suppliers[chosen.buy.supplier].name} can deliver for ${money(chosen.buy.cost)}.`
+        ? `Short on ${list(short.map((i) => amount(i, needs[i] - free[i])))}. ${suppliers[chosen.buy.supplier].name} can deliver for ${money(chosen.buy.cost)}.`
         : 'Everything needed is on the shelf.',
     },
     {
@@ -185,11 +203,12 @@ export const optionTitle = (o: Option, p: Request['product'], today: Day) =>
     smaller: `Offer ${count(p, o.qty)}`,
   })[o.key]
 
-/** The best option on the customer's own date that we have not offered yet. */
-export function counter(o: Order): number | null {
+/** The best option on the customer's own date that we have not offered yet, and can still do. */
+export function counter(s: State, o: Order): number | null {
+  const free = without(s, o)
   const found = o.options
     .map((x, i) => ({ x, i }))
-    .filter(({ x, i }) => x.passes && x.due === o.request.due && !o.offered.includes(i))
+    .filter(({ x, i }) => x.passes && x.due === o.request.due && !o.offered.includes(i) && holds(free, x))
     .sort((a, b) => b.x.score - a.x.score)[0]
   return found?.i ?? null
 }

@@ -27,13 +27,17 @@ export const ovenLeft = (s: State, d: Day) =>
   s.ovenDown.includes(d) ? 0 : ovenMinutes - (s.ovenBooked[d] ?? opening.usualOven)
 const live = (o: Order) => ['paid', 'booked', 'baked', 'delivered'].includes(o.status)
 
-/** What is on the shelf by a given morning, after everything already promised. */
+/** What is on the shelf by a given morning, after everything already promised. Below zero means something is missing. */
 export function freeStock(s: State, by: Day): Stock {
   const free = empty()
   for (const i of itemIds) free[i] = s.stock[i] - s.reserved[i]
-  for (const o of s.orders)
-    if (o.purchase?.state === 'ordered' && o.purchase.arrives <= by)
-      for (const i of itemIds) free[i] += o.purchase.items[i] ?? 0
+  for (const o of s.orders) {
+    if (o.purchase?.state === 'ordered' && o.purchase.arrives <= by) for (const i of itemIds) free[i] += o.purchase.items[i] ?? 0
+    // An open quote will buy its own supplies once it is paid. What it has left over may never come.
+    const q = quoted(o)
+    if (q?.buy && !o.purchase && ['quoted', 'paid', 'booked'].includes(o.status))
+      for (const i of itemIds) free[i] += Math.min(q.needs[i], q.buy.items[i] ?? 0)
+  }
   return free
 }
 
@@ -62,6 +66,15 @@ export const lowest = (f: CashDay[]) => f.reduce((a, b) => (b.balance < a.balanc
 function hold(s: State, o: Option, sign: 1 | -1) {
   if (!o.kitchen) s.ovenBooked[o.bakeDay] = (s.ovenBooked[o.bakeDay] ?? opening.usualOven) + sign * o.oven
   for (const i of itemIds) s.reserved[i] += sign * o.needs[i]
+}
+
+/** The shop as it would be without this order's open quote. */
+export function without(s: State, o: Order): State {
+  const free = structuredClone(s)
+  const q = quoted(o)
+  if (q) hold(free, q, -1)
+  free.orders = free.orders.filter((x) => x.id !== o.id)
+  return free
 }
 
 /** Applies one event. The state is always rebuilt from events, so replaying history is free. */
@@ -94,7 +107,7 @@ export function apply(prev: State, e: AgendaEvent): State {
       })
       break
     case 'decision.made':
-      Object.assign(need(), { options: e.options, pick: e.pick, checks: e.checks, summary: e.summary, status: 'decided' })
+      Object.assign(need(), { options: e.options, pick: e.pick, checks: e.checks, summary: e.summary, status: 'decided', approved: false })
       break
     case 'owner.approved':
       need().approved = true

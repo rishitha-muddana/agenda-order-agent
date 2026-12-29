@@ -1,4 +1,4 @@
-import { counter, decide, needsOk, purchaseFor } from './decide'
+import { counter, decide, holds, needsOk, purchaseFor } from './decide'
 import { addDays, count, money, weekday, when } from './format'
 import { kitchen, products, rules, shop, suppliers } from './shop'
 import { balance, deposit, forecast, freeStock, lowest, quoted } from './state'
@@ -70,6 +70,7 @@ function advance(s: State, o: Order): EventBody | null {
       return { type: 'owner.declined', order, text: 'I’m sorry, we can’t make that in time. Is there another day that could work?' }
     if (o.pick == null) return null
     const x = o.options[o.pick]
+    if (!holds(s, x)) return { type: 'decision.made', order, ...decide(s, o) }
     if (needsOk(s, x) && !o.approved) return null
     return { type: 'quote.sent', order, option: o.pick, text: quoteText(s, o, x) }
   }
@@ -77,7 +78,7 @@ function advance(s: State, o: Order): EventBody | null {
     // Supplies are ordered once the deposit is paid, and they need time to get here.
     if (s.day > addDays(q.bakeDay, q.buy ? -suppliers[q.buy.supplier].days : 0)) return { type: 'quote.closed', order, text: 'I’ve had to release that slot. Send me a new day any time.' }
     if (o.pushback) {
-      const i = counter(o)
+      const i = counter(s, o)
       if (i == null) return { type: 'quote.closed', order, text: `I can’t make ${when(o.request.due, s.day)} work, so I won’t promise it. Sorry about that.` }
       if (needsOk(s, o.options[i]) && !o.approved) return null
       return { type: 'quote.sent', order, option: i, text: quoteText(s, o, o.options[i]) }
@@ -162,7 +163,7 @@ export function asks(s: State): Ask[] {
       else if (needsOk(s, o.options[o.pick]) && !o.approved) out.push(over(s, o, o.options[o.pick]))
     }
     if (o.status === 'quoted' && o.pushback && !o.approved) {
-      const i = counter(o)
+      const i = counter(s, o)
       if (i != null && needsOk(s, o.options[i])) out.push(over(s, o, o.options[i]))
     }
     if (o.fix?.needsOk && o.fix.state === 'open' && working(o))
